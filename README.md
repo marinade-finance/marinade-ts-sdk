@@ -47,19 +47,19 @@ import { Marinade, MarinadeConfig, Wallet, Provider } from '@marinade.finance/ma
 
 const config = new MarinadeConfig({
   connection: currentConnection,
-  publicKey: wallet.pubKey
+  publicKey: wallet.publicKey
 })
 const marinade = new Marinade(config)
 ```
 
 3) When you use the `referral code`, staking/unstaking functions are run against the [Marinade Referral Program](https://github.com/marinade-finance/liquid-staking-referral-program).
 ```ts
-import { Marinade, MarinadeConfig } from '@marinade.finance/marinade-ts-sdk'
+import { Marinade, MarinadeConfig, web3 } from '@marinade.finance/marinade-ts-sdk'
 
 const MY_REFERRAL_ACCOUNT = "...." // <-- your referral account
 const config = new MarinadeConfig({
   connection: currentConnection,
-  publicKey: wallet.pubKey,
+  publicKey: wallet.publicKey,
   referralCode: new web3.PublicKey(MY_REFERRAL_ACCOUNT),
 })
 const marinade = new Marinade(config)
@@ -75,7 +75,7 @@ const {
   transaction,
 } = await marinade.deposit(amountLamports)
 // sign and send the `transaction`
-const signature = await provider.send(transaction)
+const signature = await provider.sendAndConfirm(transaction)
 ```
 
 Swap your mSOL to get back SOL immediately using the liquidity pool:
@@ -86,7 +86,7 @@ const {
   transaction,
 } = await marinade.liquidUnstake(amountLamports)
 // sign and send the `transaction`
-const signature = await provider.send(transaction)
+const signature = await provider.sendAndConfirm(transaction)
 ```
 
 ### Marinade Native Staking
@@ -106,7 +106,7 @@ Stake SOL to Marinade Native
 ...
 const versionedTransaction = await getRefNativeStakeSOLTx(userPublicKey, amountLamports, refCode)
 // sign and send the `transaction`
-const signature = await wallet.sendTransaction(unsignedTx, connection)
+const signature = await wallet.sendTransaction(versionedTransaction, connection)
 ```
 
 Deposit Stake Account to Marinade Native
@@ -127,7 +127,8 @@ const prepareUnstakeIx = await getPrepareNativeUnstakeSOLIx(userPublicKey, amoun
 transaction.add(...prepareUnstakeIx.payFees)
 // sign and send the `transaction`
 const signature = await wallet.sendTransaction(transaction, connection)
-await authIx.onPaid()
+// optional: report the paid fee so the unstake is processed sooner
+await prepareUnstakeIx.onPaid(signature)
 ```
 
 ### Liquidity pool
@@ -140,7 +141,7 @@ const {
   transaction,
 } = await marinade.addLiquidity(amountLamports)
 // sign and send the `transaction`
-const signature = await provider.send(transaction)
+const signature = await provider.sendAndConfirm(transaction)
 ```
 
 Burn LP tokens and get SOL and mSOL back from the liquidity pool:
@@ -152,7 +153,7 @@ const {
   transaction,
 } = await marinade.removeLiquidity(amountLamports)
 // sign and send the `transaction`
-const signature = await provider.send(transaction)
+const signature = await provider.sendAndConfirm(transaction)
 ```
 
 For more examples have a look at [Marinade TS CLI](https://github.com/marinade-finance/marinade-ts-cli)
