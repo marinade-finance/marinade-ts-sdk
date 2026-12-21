@@ -29,6 +29,36 @@ describe('MarinadeState.canonicalStakeAddress', () => {
     ).toBe(true)
   })
 
+  it('accepts base58 addresses for all three inputs', () => {
+    expect(
+      MarinadeState.canonicalStakeAddress(
+        marinadeStateAddress.toBase58(),
+        validatorVoteAddress.toBase58(),
+        marinadeFinanceProgramId.toBase58()
+      ).toBase58()
+    ).toBe('7kX5vBqfP3r1ZQQ2tjz3x1nL3yFt517Tq1QQvBA2nkng')
+  })
+
+  it('accepts a vote address from RPC with PublicKey configuration', () => {
+    expect(
+      MarinadeState.canonicalStakeAddress(
+        marinadeStateAddress,
+        validatorVoteAddress.toBase58(),
+        marinadeFinanceProgramId
+      ).toBase58()
+    ).toBe('7kX5vBqfP3r1ZQQ2tjz3x1nL3yFt517Tq1QQvBA2nkng')
+  })
+
+  it('rejects invalid address strings', () => {
+    expect(() =>
+      MarinadeState.canonicalStakeAddress(
+        marinadeStateAddress,
+        'not a vote address',
+        marinadeFinanceProgramId
+      )
+    ).toThrow()
+  })
+
   it('derives a locked, known address for fixed inputs', () => {
     // Guard constant for the mainnet state + a fixture validator vote account.
     // Cross-check against the program's State::find_canonical_stake_address.

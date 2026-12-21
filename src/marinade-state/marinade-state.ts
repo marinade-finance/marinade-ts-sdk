@@ -1,4 +1,10 @@
-import { BN, Provider, web3 } from '@coral-xyz/anchor'
+import {
+  Address,
+  BN,
+  Provider,
+  translateAddress,
+  web3,
+} from '@coral-xyz/anchor'
 import { deserializeUnchecked } from 'borsh'
 import { Marinade } from '../marinade'
 import { MarinadeMint } from '../marinade-mint/marinade-mint'
@@ -76,7 +82,7 @@ export class MarinadeState {
   stakeWithdrawAuthority = () =>
     this.findProgramDerivedAddress(ProgramDerivedAddressSeed.STAKE_WITHDRAW)
 
-  canonicalStake = (validator: web3.PublicKey) =>
+  canonicalStake = (validator: Address) =>
     MarinadeState.canonicalStakeAddress(
       this.marinade.config.marinadeStateAddress,
       validator,
@@ -85,19 +91,20 @@ export class MarinadeState {
 
   /**
    * Derive the canonical stake account address of a validator.
+   * Accept PublicKey objects or base58 addresses from Kit and RPC responses.
    * Mirrors the program's State::find_canonical_stake_address:
    * seeds [state, validator vote address, "canonical_stake"].
    */
   static canonicalStakeAddress(
-    marinadeStateAddress: web3.PublicKey,
-    validatorVoteAddress: web3.PublicKey,
-    marinadeFinanceProgramId: web3.PublicKey
+    marinadeStateAddress: Address,
+    validatorVoteAddress: Address,
+    marinadeFinanceProgramId: Address
   ): web3.PublicKey {
     return MarinadeState.deriveAddress(
-      marinadeStateAddress,
-      marinadeFinanceProgramId,
+      translateAddress(marinadeStateAddress),
+      translateAddress(marinadeFinanceProgramId),
       [
-        validatorVoteAddress.toBuffer(),
+        translateAddress(validatorVoteAddress).toBuffer(),
         ProgramDerivedAddressSeed.CANONICAL_STAKE,
       ]
     )
