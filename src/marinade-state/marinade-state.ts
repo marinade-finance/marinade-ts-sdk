@@ -5,6 +5,7 @@ import {
   translateAddress,
   web3,
 } from '@coral-xyz/anchor'
+import { address, getProgramDerivedAddress } from '@solana/kit'
 import { deserializeUnchecked } from 'borsh'
 import { Marinade } from '../marinade'
 import { MarinadeMint } from '../marinade-mint/marinade-mint'
@@ -95,16 +96,16 @@ export class MarinadeState {
    * Mirrors the program's State::find_canonical_stake_address:
    * seeds [state, validator vote address, "canonical_stake"].
    */
-  static canonicalStakeAddress(
+  static async canonicalStakeAddress(
     marinadeStateAddress: Address,
     validatorVoteAddress: Address,
     marinadeFinanceProgramId: Address
-  ): web3.PublicKey {
+  ): Promise<web3.PublicKey> {
     return MarinadeState.deriveAddress(
       translateAddress(marinadeStateAddress),
       translateAddress(marinadeFinanceProgramId),
       [
-        translateAddress(validatorVoteAddress).toBuffer(),
+        translateAddress(validatorVoteAddress).toBytes(),
         ProgramDerivedAddressSeed.CANONICAL_STAKE,
       ]
     )
@@ -112,8 +113,8 @@ export class MarinadeState {
 
   private findProgramDerivedAddress(
     seed: ProgramDerivedAddressSeed,
-    extraSeeds: Buffer[] = []
-  ): web3.PublicKey {
+    extraSeeds: Uint8Array[] = []
+  ): Promise<web3.PublicKey> {
     return MarinadeState.deriveAddress(
       this.marinade.config.marinadeStateAddress,
       this.marinade.config.marinadeFinanceProgramId,
@@ -121,26 +122,21 @@ export class MarinadeState {
     )
   }
 
-  private static deriveAddress(
+  private static async deriveAddress(
     marinadeStateAddress: web3.PublicKey,
     marinadeFinanceProgramId: web3.PublicKey,
-    seeds: Array<ProgramDerivedAddressSeed | Buffer>
-  ): web3.PublicKey {
-    const [result] = web3.PublicKey.findProgramAddressSync(
-      [
-        marinadeStateAddress.toBuffer(),
-        ...seeds.map(seed =>
-          typeof seed === 'string' ? Buffer.from(seed) : seed
-        ),
-      ],
-      marinadeFinanceProgramId
-    )
-    return result
+    seeds: Array<ProgramDerivedAddressSeed | Uint8Array>
+  ): Promise<web3.PublicKey> {
+    const [derived] = await getProgramDerivedAddress({
+      programAddress: address(marinadeFinanceProgramId.toBase58()),
+      seeds: [marinadeStateAddress.toBytes(), ...seeds],
+    })
+    return new web3.PublicKey(derived)
   }
 
   validatorDuplicationFlag = (validatorAddress: web3.PublicKey) =>
     this.findProgramDerivedAddress(ProgramDerivedAddressSeed.UNIQUE_VALIDATOR, [
-      validatorAddress.toBuffer(),
+      validatorAddress.toBytes(),
     ])
   epochInfo = async () => this.anchorProvider.connection.getEpochInfo()
 

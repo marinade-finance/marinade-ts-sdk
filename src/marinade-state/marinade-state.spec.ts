@@ -1,3 +1,4 @@
+import { BN } from '@coral-xyz/anchor'
 import { Marinade, MarinadeState, MarinadeUtils, web3 } from '..'
 
 describe('MarinadeState.canonicalStakeAddress', () => {
@@ -11,68 +12,85 @@ describe('MarinadeState.canonicalStakeAddress', () => {
     '26FuvLwZvqGNknUoDnvGL4yUE9563KtfHcR42AqxFK6Z'
   )
 
-  it('derives the PDA from seeds [state, validator, "canonical_stake"]', () => {
-    const [expected] = web3.PublicKey.findProgramAddressSync(
-      [
-        marinadeStateAddress.toBuffer(),
-        validatorVoteAddress.toBuffer(),
-        Buffer.from('canonical_stake'),
-      ],
-      marinadeFinanceProgramId
-    )
-    expect(
-      MarinadeState.canonicalStakeAddress(
-        marinadeStateAddress,
-        validatorVoteAddress,
-        marinadeFinanceProgramId
-      ).equals(expected)
-    ).toBe(true)
-  })
+  it.each([
+    [marinadeStateAddress, validatorVoteAddress, marinadeFinanceProgramId],
+    [
+      marinadeStateAddress,
+      validatorVoteAddress.toBase58(),
+      marinadeFinanceProgramId,
+    ],
+    [
+      marinadeStateAddress.toBase58(),
+      validatorVoteAddress.toBase58(),
+      marinadeFinanceProgramId.toBase58(),
+    ],
+  ])(
+    'preserves the canonical stake address for input set %#',
+    async (state, vote, program) => {
+      const pending = MarinadeState.canonicalStakeAddress(state, vote, program)
+      expect(pending).toBeInstanceOf(Promise)
+      const result = await pending
+      expect(result).toBeInstanceOf(web3.PublicKey)
+      expect(result.toBase58()).toBe(
+        '7kX5vBqfP3r1ZQQ2tjz3x1nL3yFt517Tq1QQvBA2nkng'
+      )
+    }
+  )
 
-  it('accepts base58 addresses for all three inputs', () => {
-    expect(
-      MarinadeState.canonicalStakeAddress(
-        marinadeStateAddress.toBase58(),
-        validatorVoteAddress.toBase58(),
-        marinadeFinanceProgramId.toBase58()
-      ).toBase58()
-    ).toBe('7kX5vBqfP3r1ZQQ2tjz3x1nL3yFt517Tq1QQvBA2nkng')
-  })
-
-  it('accepts a vote address from RPC with PublicKey configuration', () => {
-    expect(
-      MarinadeState.canonicalStakeAddress(
-        marinadeStateAddress,
-        validatorVoteAddress.toBase58(),
-        marinadeFinanceProgramId
-      ).toBase58()
-    ).toBe('7kX5vBqfP3r1ZQQ2tjz3x1nL3yFt517Tq1QQvBA2nkng')
-  })
-
-  it('rejects invalid address strings', () => {
-    expect(() =>
+  it('rejects invalid address strings asynchronously', async () => {
+    await expect(
       MarinadeState.canonicalStakeAddress(
         marinadeStateAddress,
         'not a vote address',
         marinadeFinanceProgramId
       )
-    ).toThrow()
-  })
-
-  it('derives a locked, known address for fixed inputs', () => {
-    // Guard constant for the mainnet state + a fixture validator vote account.
-    // Cross-check against the program's State::find_canonical_stake_address.
-    expect(
-      MarinadeState.canonicalStakeAddress(
-        marinadeStateAddress,
-        validatorVoteAddress,
-        marinadeFinanceProgramId
-      ).toBase58()
-    ).toBe('7kX5vBqfP3r1ZQQ2tjz3x1nL3yFt517Tq1QQvBA2nkng')
+    ).rejects.toThrow()
   })
 })
 
 describe('MarinadeState', () => {
+  it('preserves the state, pool and validator addresses', async () => {
+    const marinade = new Marinade()
+    const account = marinade.marinadeFinanceProgram.program.account.state
+    jest.spyOn(account, 'fetch').mockResolvedValueOnce({
+      msolPrice: new BN(0),
+      rewardFee: { basisPoints: 0 },
+      maxStakeMovedPerEpoch: { basisPoints: 0 },
+      withdrawStakeAccountFee: { bpCents: 0 },
+      depositSolFee: { bpCents: 0 },
+      depositStakeAccountFee: { bpCents: 0 },
+      msolMint: web3.PublicKey.default,
+      liqPool: {
+        msolLeg: web3.PublicKey.default,
+        lpMint: web3.PublicKey.default,
+      },
+    } as Awaited<ReturnType<typeof account.fetch>>)
+    const state = await marinade.getMarinadeState()
+    const vote = web3.PublicKey.default
+    const addresses = await Promise.all([
+      state.reserveAddress(),
+      state.mSolMintAuthority(),
+      state.mSolLegAuthority(),
+      state.lpMintAuthority(),
+      state.solLeg(),
+      state.stakeDepositAuthority(),
+      state.stakeWithdrawAuthority(),
+      state.validatorDuplicationFlag(vote),
+      state.canonicalStake(vote),
+    ])
+    expect(addresses.map(key => key.toBase58())).toEqual([
+      'Du3Ysj1wKbxPKkuPPnvzQLQh8oMSVifs3jGZjJWXFmHN',
+      '3JLPCS1qM2zRw3Dp6V4hZnYHd4toMNPkNesXdX9tg6KM',
+      'EyaSjUtSgo9aRD1f8LWXwdvkpDTmXAW54yoSHZRF14WL',
+      'HZsepB79dnpvH6qfVgvMpS738EndHw3qSHo4Gv5WX1KA',
+      'UefNb6z6yvArqe4cJHTXCqStRsKmWhGxnZzuHbikP5Q',
+      '4bZ6o3eUUNXhKuqjdCnCoPAoLgWiuLYixKaxoa8PpiKk',
+      '9eG63CdHjsfhHmobHgLtESGC8GabbmRcaSpHAZrtmhco',
+      '552vrVBgn7APgWZB4GzeHQ9a3JxSaKDsok6heyPWSqyD',
+      'CGpxu7GXXzfXZb2ci16o2hvigkpuTFhgpvGzGCDzjj1Z',
+    ])
+  })
+
   it('getStakeStates', async () => {
     const marinade = new Marinade()
     const state = await marinade.getMarinadeState()

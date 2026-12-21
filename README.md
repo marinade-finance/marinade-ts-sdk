@@ -22,6 +22,21 @@ Contents:
 $ npm install @marinade.finance/marinade-ts-sdk
 ```
 
+### Migrating PDA lookups
+
+MarinadeState now derives program addresses with Solana Kit. Use Node.js 22.12 or later, or a browser with Web Crypto in a secure context.
+
+The following helpers now return `Promise<PublicKey>`. Await the result before passing it to a transaction or calling `toBase58()`.
+
+- `reserveAddress`, `mSolMintAuthority`, `mSolLegAuthority`, `lpMintAuthority` and `solLeg`
+- `stakeDepositAuthority`, `stakeWithdrawAuthority` and `validatorDuplicationFlag`
+- `canonicalStake` and the static `MarinadeState.canonicalStakeAddress`
+
+```ts
+const stake = await state.canonicalStake(validatorVoteAddress)
+const reserve = await state.reserveAddress()
+```
+
 ## Examples
 
 ### Initialize the library

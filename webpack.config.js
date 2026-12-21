@@ -9,7 +9,10 @@ module.exports = {
     rules: [
       {
         test: /\.[jt]sx?$/,
-        use: 'ts-loader',
+        use: {
+          loader: 'ts-loader',
+          options: { compilerOptions: { module: 'ESNext' } },
+        },
         exclude: /node_modules/,
       },
     ],
