@@ -2,40 +2,15 @@ name: Release
 
 on:
   push:
-    tags:
-    - '*'
+    branches: [main]
+  workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: ubuntu-24.04
-
+  release:
+    uses: marinade-finance/.github/.github/workflows/npm-release.yml@27d173e502e609fed179881118e4d88b153cdf60
     permissions:
       contents: write
-
-    strategy:
-      fail-fast: true
-      matrix:
-        node-version: [20]
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ matrix.node-version }}
-      - name: Install pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 10
-      - name: Install build and pack
-        timeout-minutes: 5
-        run: |
-          pnpm install
-          pnpm build
-          pnpm pack
-        env:
-          CI: true
-      - uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
-        with:
-          artifacts: "*.tgz,./dist/*.min.js"
-          token: ${{ secrets.GITHUB_TOKEN }}
+      id-token: write
+    with:
+      pnpm-version: "10"
+      release-assets: dist/*.min.js

@@ -15,6 +15,7 @@ Contents:
    - [Initialize the library](#initialize-the-library)
    - [Staking](#staking)
    - [Liquidity pool](#liquidity-pool)
+- [Releases](#releases)
 - [Learn more](#learn-more)
 
 ## Installation
@@ -217,6 +218,10 @@ existing one goes through `stakeAccountBalanceAlignmentInstructions`, which read
 `meta.rentExemptReserve` against the current balance and often returns nothing at all. Never
 hardcode either value. The topped-up lamports stay in the stake account as non-delegated balance
 and no mSOL is minted for them.
+
+## Releases
+
+Merge a version bump in `package.json` to `main`, then approve the run of the Release workflow in GitHub. That publishes the package to npm and creates the GitHub release. It uses Marinade's shared [npm-release workflow](https://github.com/marinade-finance/.github#npm-releases-npm-releaseyml).
 
 ## Learn more
 - [Marinade web](https://marinade.finance)
