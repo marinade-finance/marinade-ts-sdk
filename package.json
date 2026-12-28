@@ -1,6 +1,6 @@
 {
   "name": "@marinade.finance/marinade-ts-sdk",
-  "version": "6.1.0",
+  "version": "6.1.1-rc.0",
   "description": "Marinade SDK for Typescript",
   "main": "dist/src/index.js",
   "repository": {
@@ -25,7 +25,8 @@
     "_test:integration": "jest --testTimeout 90000 --runInBand --globalSetup '<rootDir>/test/setup/globalSetup.ts' --roots '<rootDir>/test' -- $FILE",
     "lint": "gts lint",
     "lint:fix": "gts fix",
-    "prepack": "pnpm test && pnpm build"
+    "prepack": "pnpm test && pnpm build && node probe.cjs",
+    "postpack": "node probe.cjs post"
   },
   "keywords": [
     "solana",
