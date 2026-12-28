@@ -7,8 +7,9 @@ on:
 
 jobs:
   release:
-    uses: marinade-finance/.github/.github/workflows/npm-release.yml@27d173e502e609fed179881118e4d88b153cdf60
+    uses: marinade-finance/.github/.github/workflows/npm-release.yml@b69e49c792bcc89197a8e6ff2d357457abf0bb92
     permissions:
+      actions: read
       contents: write
       id-token: write
     with:
